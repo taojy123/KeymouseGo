@@ -182,5 +182,43 @@
         <translatorcomment>暂停录制</translatorcomment>
         <translation>暂停录制</translation>
     </message>
+    <message>
+        <source>Scheduled start</source>
+        <translatorcomment>定时启动</translatorcomment>
+        <translation>定时启动</translation>
+    </message>
+    <message>
+        <source>Daily</source>
+        <translatorcomment>每天</translatorcomment>
+        <translation>每天</translation>
+    </message>
+    <message>
+        <source>No schedule</source>
+        <translatorcomment>未启用定时</translatorcomment>
+        <translation>未启用定时</translation>
+    </message>
+</context>
+<context>
+    <name>UIFunc</name>
+    <message>
+        <source>Scheduled in %1</source>
+        <translatorcomment>定时启动：剩余 %1</translatorcomment>
+        <translation>定时启动：剩余 %1</translation>
+    </message>
+    <message>
+        <source>Schedule off</source>
+        <translatorcomment>定时启动未启用</translatorcomment>
+        <translation>定时启动未启用</translation>
+    </message>
+    <message>
+        <source>Time has passed, pick a future time</source>
+        <translatorcomment>时间已过，请选择将来的时间</translatorcomment>
+        <translation>时间已过，请选择将来的时间</translation>
+    </message>
+    <message>
+        <source>Busy: scheduled start skipped</source>
+        <translatorcomment>程序正忙，已跳过本次定时</translatorcomment>
+        <translation>程序正忙，已跳过本次定时</translation>
+    </message>
 </context>
 </TS>

@@ -15,18 +15,18 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QFont, QFontDatabase, QGradient, QIcon,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
-from PySide6.QtWidgets import (QApplication, QComboBox, QFormLayout, QGridLayout,
-    QGroupBox, QHBoxLayout, QLabel, QLayout,
-    QMainWindow, QMenuBar, QPushButton, QSizePolicy,
-    QSlider, QSpinBox, QStatusBar, QTextEdit,
-    QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDateTimeEdit,
+    QFormLayout, QGridLayout, QGroupBox, QHBoxLayout,
+    QLabel, QLayout, QMainWindow, QMenuBar, QPushButton,
+    QSizePolicy, QSlider, QSpacerItem, QSpinBox, QStatusBar,
+    QTextEdit, QVBoxLayout, QWidget)
 import assets_rc
 
 class Ui_UIView(object):
     def setupUi(self, UIView):
         if not UIView.objectName():
             UIView.setObjectName(u"UIView")
-        UIView.resize(651, 477)
+        UIView.resize(651, 520)
         icon = QIcon()
         icon.addFile(u":/pic/Mondrian.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         UIView.setWindowIcon(icon)
@@ -235,6 +235,41 @@ class Ui_UIView(object):
 
         self.gridLayout_4.addWidget(self.stimes, 1, 1, 1, 1)
 
+        self.scheduleLayoutWidget = QWidget(self.centralwidget)
+        self.scheduleLayoutWidget.setObjectName(u"scheduleLayoutWidget")
+        self.scheduleLayoutWidget.setGeometry(QRect(10, 434, 631, 36))
+        self.scheduleLayout = QHBoxLayout(self.scheduleLayoutWidget)
+        self.scheduleLayout.setObjectName(u"scheduleLayout")
+        self.scheduleLayout.setSpacing(4)
+        self.scheduleLayout.setContentsMargins(0, 0, 0, 0)
+        self.choice_schedule = QCheckBox(self.scheduleLayoutWidget)
+        self.choice_schedule.setObjectName(u"choice_schedule")
+
+        self.scheduleLayout.addWidget(self.choice_schedule)
+
+        self.schedule_datetime = QDateTimeEdit(self.scheduleLayoutWidget)
+        self.schedule_datetime.setObjectName(u"schedule_datetime")
+        sizePolicy.setHeightForWidth(self.schedule_datetime.sizePolicy().hasHeightForWidth())
+        self.schedule_datetime.setSizePolicy(sizePolicy)
+        self.schedule_datetime.setCalendarPopup(True)
+        self.schedule_datetime.setDisplayFormat(u"yyyy-MM-dd HH:mm:ss")
+
+        self.scheduleLayout.addWidget(self.schedule_datetime)
+
+        self.schedule_daily = QCheckBox(self.scheduleLayoutWidget)
+        self.schedule_daily.setObjectName(u"schedule_daily")
+
+        self.scheduleLayout.addWidget(self.schedule_daily)
+
+        schedule_spacer = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.scheduleLayout.addItem(schedule_spacer)
+
+        self.schedule_status = QLabel(self.scheduleLayoutWidget)
+        self.schedule_status.setObjectName(u"schedule_status")
+
+        self.scheduleLayout.addWidget(self.schedule_status)
+
         UIView.setCentralWidget(self.centralwidget)
         self.menubar = QMenuBar(UIView)
         self.menubar.setObjectName(u"menubar")
@@ -271,5 +306,8 @@ class Ui_UIView(object):
         self.bt_open_script_files.setText(QCoreApplication.translate("UIView", u"...", None))
         self.label_script.setText(QCoreApplication.translate("UIView", u"Script", None))
         self.label_run_times.setText(QCoreApplication.translate("UIView", u"Run times", None))
+        self.choice_schedule.setText(QCoreApplication.translate("UIView", u"Scheduled start", None))
+        self.schedule_daily.setText(QCoreApplication.translate("UIView", u"Daily", None))
+        self.schedule_status.setText(QCoreApplication.translate("UIView", u"No schedule", None))
     # retranslateUi
 
