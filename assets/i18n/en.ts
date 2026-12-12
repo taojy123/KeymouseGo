@@ -182,5 +182,43 @@
         <translatorcomment>Pause</translatorcomment>
         <translation>Pause</translation>
     </message>
+    <message>
+        <source>Scheduled start</source>
+        <translatorcomment>Scheduled start</translatorcomment>
+        <translation>Scheduled start</translation>
+    </message>
+    <message>
+        <source>Daily</source>
+        <translatorcomment>Daily</translatorcomment>
+        <translation>Daily</translation>
+    </message>
+    <message>
+        <source>No schedule</source>
+        <translatorcomment>No schedule</translatorcomment>
+        <translation>No schedule</translation>
+    </message>
+</context>
+<context>
+    <name>UIFunc</name>
+    <message>
+        <source>Scheduled in %1</source>
+        <translatorcomment>Scheduled in %1</translatorcomment>
+        <translation>Scheduled in %1</translation>
+    </message>
+    <message>
+        <source>Schedule off</source>
+        <translatorcomment>Schedule off</translatorcomment>
+        <translation>Schedule off</translation>
+    </message>
+    <message>
+        <source>Time has passed, pick a future time</source>
+        <translatorcomment>Time has passed, pick a future time</translatorcomment>
+        <translation>Time has passed, pick a future time</translation>
+    </message>
+    <message>
+        <source>Busy: scheduled start skipped</source>
+        <translatorcomment>Busy: scheduled start skipped</translatorcomment>
+        <translation>Busy: scheduled start skipped</translation>
+    </message>
 </context>
 </TS>

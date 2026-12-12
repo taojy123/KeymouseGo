@@ -1,6 +1,6 @@
 # -*- encoding:utf-8 -*-
 import datetime
-from typing import List
+from typing import List, Optional
 
 import json5
 import os
@@ -23,6 +23,8 @@ from UIView import Ui_UIView
 
 from KeymouseGo import to_abs_path
 from Util.RunScriptClass import RunScriptClass
+from Util.Schedule import format_remaining, next_target
+from Util.ScheduleController import ScheduleController
 from Util.Global import State
 from Util.ClickedLabel import Label
 
@@ -142,6 +144,22 @@ class UIFunc(QMainWindow, Ui_UIView, QtStyleTools):
         self.record = []
 
         self.actioncount = 0
+
+        # 定时启动：到点后等同于点击「启动」按钮
+        self.schedule = ScheduleController(parent=self)
+        self.schedule.triggered.connect(self.on_scheduled_start)
+        self.schedule_tick = QTimer(self)
+        self.schedule_tick.setInterval(500)
+        self.schedule_tick.timeout.connect(self.on_schedule_tick)
+        # 避免程序修改控件时又触发起一次重新设置
+        self._schedule_updating = False
+        self._schedule_message = ''
+        self._schedule_message_until = None
+        self.choice_schedule.toggled.connect(self.on_schedule_toggled)
+        self.schedule_daily.toggled.connect(self.on_schedule_changed)
+        self.schedule_datetime.dateTimeChanged.connect(self.on_schedule_changed)
+        self.load_schedule_config()
+        self.refresh_schedule_status()
 
         # For better thread control
         self.runthread = None
@@ -311,6 +329,9 @@ class UIFunc(QMainWindow, Ui_UIView, QtStyleTools):
         self.hotkey_stop.setText(self.config.value("Config/StopHotKey"))
         self.hotkey_start.setText(self.config.value("Config/StartHotKey"))
         self.hotkey_record.setText(self.config.value("Config/RecordHotKey"))
+        # retranslateUi 会把状态栏刷回占位文本，这里重新显示倒计时/提示
+        if getattr(self, 'schedule', None) is not None:
+            self.refresh_schedule_status()
 
     def onchangetheme(self):
         theme = self.choice_theme.currentText()
@@ -326,6 +347,7 @@ class UIFunc(QMainWindow, Ui_UIView, QtStyleTools):
         self.player.play()
 
     def closeEvent(self, event):
+        self.schedule_tick.stop()
         self.config.sync()
         Recorder.dispose()
         if self.state == State.PAUSE_RUNNING:
@@ -445,6 +467,157 @@ class UIFunc(QMainWindow, Ui_UIView, QtStyleTools):
             self.updateStateSignal.disconnect()
         self.runthread = RunScriptClass(self)
         self.runthread.start()
+
+    def tr_schedule(self, source: str) -> str:
+        return QCoreApplication.translate('UIFunc', source, None)
+
+    def load_schedule_config(self):
+        now = datetime.datetime.now().replace(microsecond=0)
+        target = None
+        saved = self.config.value('Config/ScheduleTime', '')
+        if saved:
+            try:
+                target = datetime.datetime.fromisoformat(str(saved))
+            except ValueError:
+                target = None
+        daily = self.config.value('Config/ScheduleDaily', False)
+        if isinstance(daily, str):
+            daily = daily.strip().lower() in ('1', 'true', 'yes')
+        else:
+            daily = bool(daily)
+        # 上次保存的时间通常已经过去：每天执行的任务顺延到下次，一次性的改成默认的一分钟后
+        if target is None:
+            target = now + datetime.timedelta(minutes=1)
+        elif target <= now:
+            if daily:
+                target = next_target(now, target, True) or target
+            else:
+                target = now + datetime.timedelta(minutes=1)
+        self._schedule_updating = True
+        try:
+            self.schedule_datetime.setDateTime(QDateTime(target))
+            self.schedule_daily.setChecked(daily)
+        finally:
+            self._schedule_updating = False
+
+    def save_schedule_config(self):
+        target = self.schedule_datetime.dateTime().toPython()
+        self.config.setValue('Config/ScheduleTime', target.replace(microsecond=0).isoformat())
+        self.config.setValue('Config/ScheduleDaily', self.schedule_daily.isChecked())
+
+    def _set_schedule_checked(self, checked: bool):
+        self._schedule_updating = True
+        try:
+            self.choice_schedule.setChecked(checked)
+        finally:
+            self._schedule_updating = False
+
+    def sync_schedule_widget(self):
+        """让时间控件跟上控制器的下一次执行时间（每天执行会滚到明天）。"""
+        target = self.schedule.target
+        if target is None:
+            return
+        current = self.schedule_datetime.dateTime().toPython()
+        if abs(current - target) >= datetime.timedelta(seconds=1):
+            self._schedule_updating = True
+            try:
+                self.schedule_datetime.setDateTime(QDateTime(target))
+            finally:
+                self._schedule_updating = False
+
+    def set_schedule_message(self, text: str, seconds: Optional[int] = None):
+        """在状态栏显示一条提示；`seconds` 为 None 时一直保留到下次操作。"""
+        self._schedule_message = text
+        if seconds is None:
+            self._schedule_message_until = None
+        else:
+            self._schedule_message_until = (
+                datetime.datetime.now() + datetime.timedelta(seconds=seconds))
+
+    def write_schedule_status(self, text: str):
+        # 状态栏宽度有限，短提示 + 悬浮提示，避免长句被截断
+        self.schedule_status.setText(text)
+        self.schedule_status.setToolTip(text)
+
+    def refresh_schedule_status(self):
+        if self._schedule_message and (
+                self._schedule_message_until is None
+                or datetime.datetime.now() < self._schedule_message_until):
+            self.write_schedule_status(self._schedule_message)
+        elif self.schedule.armed:
+            self._schedule_message = ''
+            text = self.tr_schedule('Scheduled in %1')
+            self.write_schedule_status(
+                text.replace('%1', format_remaining(self.schedule.remaining_seconds())))
+        else:
+            self._schedule_message = ''
+            self.write_schedule_status(self.tr_schedule('Schedule off'))
+
+    def on_schedule_toggled(self, checked: bool):
+        if self._schedule_updating:
+            return
+        if checked:
+            self.arm_schedule()
+        else:
+            self.disarm_schedule()
+        self.save_schedule_config()
+
+    def on_schedule_changed(self, *_):
+        if self._schedule_updating:
+            return
+        if self.choice_schedule.isChecked():
+            self.arm_schedule()
+        self.save_schedule_config()
+
+    def arm_schedule(self):
+        target = self.schedule_datetime.dateTime().toPython()
+        if not self.schedule.arm(target, self.schedule_daily.isChecked()):
+            logger.warning('Scheduled time {} has already passed', target)
+            self.set_schedule_message(self.tr_schedule(
+                'Time has passed, pick a future time'))
+            self.schedule.disarm()
+            self.schedule_tick.stop()
+        else:
+            logger.info('Scheduled start armed at {}', self.schedule.target)
+            self._schedule_message = ''
+            self.sync_schedule_widget()
+            self.schedule_tick.start()
+        self.refresh_schedule_status()
+
+    def disarm_schedule(self):
+        self.schedule.disarm()
+        self.schedule_tick.stop()
+        self._schedule_message = ''
+        self._schedule_message_until = None
+        self.refresh_schedule_status()
+
+    def on_schedule_tick(self):
+        if not self.schedule.armed:
+            self.schedule_tick.stop()
+            self.refresh_schedule_status()
+            return
+        # check() 可能同步触发 on_scheduled_start，从而改写状态
+        self.schedule.check()
+        if self.schedule.armed:
+            self.sync_schedule_widget()
+        self.refresh_schedule_status()
+
+    def on_scheduled_start(self):
+        if self.state != State.IDLE:
+            logger.warning('Scheduled start skipped, current state is {}', self.state)
+            self.set_schedule_message(
+                self.tr_schedule('Busy: scheduled start skipped'), 10)
+            if not self.schedule.daily:
+                self._set_schedule_checked(False)
+                self.save_schedule_config()
+            return
+        logger.info('Scheduled start fired')
+        self._schedule_message = ''
+        self.OnBtrunButton()
+        if not self.schedule.daily:
+            # 一次性的定时已经完成，取消勾选，避免用户误以为还在等待
+            self._set_schedule_checked(False)
+            self.save_schedule_config()
 
     def update_state(self, state):
         self.state = state

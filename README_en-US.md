@@ -43,6 +43,7 @@ Usage:
   - [Basic operation](#basic-operation)
     - [Desktop mode](#desktop-mode)
     - [Command line mode](#command-line-mode)
+    - [Scheduled start](#scheduled-start)
   - [Tips](#tips)
   - [Grammar of scripts](#grammar-of-scripts)
   - [Advanced Operations](#advanced-operations)
@@ -97,6 +98,22 @@ Run specific script for 3 times
 > ./KeymouseGo scripts/0314_1452.txt -rt 3
 > ./KeymouseGo scripts/0314_1452.txt --runtimes 3
 ```
+
+### Scheduled start
+
+Besides the `Launch` button and the launch hotkey, the program can also run a recorded script at a given time:
+
+1. Tick `Scheduled start` at the bottom of the window and pick a date and time (accuracy: one second)
+
+2. Tick `Every day` to run at the same time each day; after each run the next occurrence moves to the following day
+
+3. The status area shows a countdown to the next run; when the time comes it behaves exactly like clicking `Launch`
+
+Notes:
+
++ If the program is running a script or recording when the time comes, this occurrence is skipped and reported in the status area (a one-off schedule is then cancelled).
++ Only a time in the future can be chosen; a time in the past is reported in the status area.
++ The time and the `Every day` flag are stored in `config.ini`, but the schedule is not re-armed automatically after a restart.
 
 ## Tips
 
